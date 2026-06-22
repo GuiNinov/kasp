@@ -1,0 +1,239 @@
+:root {
+  --bg: #0f1115;
+  --panel: #181b22;
+  --card: #1f2330;
+  --border: #2a2f3c;
+  --text: #e7e9ee;
+  --muted: #9aa3b2;
+  --accent: #6c8cff;
+  --ok: #4ade80;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.app__header h1 {
+  margin: 0;
+  font-size: 28px;
+  cursor: pointer;
+  display: inline-block;
+}
+
+.app__header p {
+  margin: 4px 0 24px;
+  color: var(--muted);
+}
+
+.error {
+  background: #3a1d1d;
+  border: 1px solid #5c2b2b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+/* ── Opening list ─────────────────────────────── */
+.opening-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.opening-card {
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s;
+}
+
+.opening-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.opening-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.opening-card__name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.opening-card__desc {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 8px 0 12px;
+}
+
+.opening-card__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+/* ── Trainer ──────────────────────────────────── */
+.trainer {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .trainer {
+    grid-template-columns: 1fr;
+  }
+}
+
+.trainer__panel h2 {
+  margin: 8px 0;
+}
+
+.trainer__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.trainer__desc {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.message {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.message--success {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.movelist {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}
+
+.movelist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.movelist__done {
+  color: var(--text);
+}
+
+.movelist__current {
+  background: var(--panel);
+  color: var(--accent);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot--white {
+  background: #f1f1f1;
+}
+
+.dot--black {
+  background: #555;
+  border: 1px solid #888;
+}
+
+/* ── Shared bits ──────────────────────────────── */
+.badge {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.pill--white {
+  background: #e7e9ee;
+  color: #111;
+}
+
+.pill--black {
+  background: #2a2f3c;
+  color: #e7e9ee;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.btn {
+  background: var(--accent);
+  border: none;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+  margin-bottom: 8px;
+}

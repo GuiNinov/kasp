@@ -1,0 +1,16 @@
+{
+  "name": "kasp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A chess learning app, focused on openings.",
+  "scripts": {
+    "dev:web": "pnpm --filter @kasp/web dev",
+    "dev:server": "cargo run -p kasp-server",
+    "build:web": "pnpm --filter @kasp/web build",
+    "build:server": "cargo build -p kasp-server --release"
+  },
+  "packageManager": "pnpm@10.13.1",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  }
+}
