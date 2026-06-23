@@ -29,6 +29,24 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
   const allVariants = opening.milestones.flatMap((m) => m.variants);
   const completed = allVariants.filter((v) => isDone(opening.id, v.id)).length;
 
+  // The key position for each chapter (end of its main line). Must run on every
+  // render — keep it above the conditional returns (Rules of Hooks).
+  const milestoneFen = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const ms of opening.milestones) {
+      const chess = new Chess();
+      for (const m of fullLine(opening, ms.variants[0])) {
+        try {
+          chess.move(m.san);
+        } catch {
+          /* ignore */
+        }
+      }
+      map[ms.id] = chess.fen();
+    }
+    return map;
+  }, [opening]);
+
   // ── Variant walkthrough ─────────────────────────────────
   if (milestone && variant) {
     const idx = milestone.variants.findIndex((v) => v.id === variant.id);
@@ -84,22 +102,6 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
 
   // ── Overview: the opening's trunk + a chapter index ─────
   const opponent = opening.side === "white" ? "Black" : "White";
-  // The key position for each chapter: the end of its main line.
-  const milestoneFen = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const ms of opening.milestones) {
-      const chess = new Chess();
-      for (const m of fullLine(opening, ms.variants[0])) {
-        try {
-          chess.move(m.san);
-        } catch {
-          /* ignore */
-        }
-      }
-      map[ms.id] = chess.fen();
-    }
-    return map;
-  }, [opening]);
   return (
     <div className="lesson-page">
       <button className="link panel__back" onClick={onBack}>
