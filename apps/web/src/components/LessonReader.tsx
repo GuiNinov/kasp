@@ -121,6 +121,29 @@ export function LessonReader({ opening, milestone, variant, onBack, onComplete, 
     return () => clearTimeout(id);
   }, [playing, active, frames.length]);
 
+  // Arrow keys / space turn the "page" — snap to the next or previous passage.
+  useEffect(() => {
+    const turn = (delta: number) => {
+      const idx = Math.max(0, Math.min(frames.length - 1, active + delta));
+      passageRefs.current[idx]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        e.preventDefault();
+        setPlaying(false);
+        turn(1);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        setPlaying(false);
+        turn(-1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, frames.length]);
+
   async function goDeeper(i: number) {
     if (deeperLoading !== null) return;
     const f = frames[i];
@@ -176,6 +199,9 @@ export function LessonReader({ opening, milestone, variant, onBack, onComplete, 
           <div className="reader__progress">
             <div className="reader__progress-bar" style={{ width: `${progress}%` }} />
           </div>
+          <p className="reader__hint muted">
+            Use <kbd>↑</kbd> <kbd>↓</kbd> to turn the page · {active} / {frames.length - 1}
+          </p>
         </div>
       </div>
 

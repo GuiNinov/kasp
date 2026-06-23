@@ -907,6 +907,21 @@ p {
   transition: width 0.4s ease;
 }
 
+.reader__hint {
+  font-size: 12px;
+  margin: 12px 2px 0;
+}
+
+.reader__hint kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: var(--ivory);
+}
+
 .reader__chapter {
   padding: 6vh 0 4vh;
   border-bottom: 1px solid var(--line);
