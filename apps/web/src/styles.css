@@ -1502,16 +1502,16 @@ p {
 
 .branch {
   display: grid;
-  grid-template-columns: 72px 1fr auto;
-  gap: 18px;
-  align-items: start;
+  grid-template-columns: 132px 1fr auto;
+  gap: 24px;
+  align-items: center;
   width: 100%;
   text-align: left;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--line-soft);
-  border-radius: 8px;
-  padding: 18px 12px;
+  border-radius: 10px;
+  padding: 20px 14px;
   cursor: pointer;
   color: var(--ivory);
   transition: background 0.16s ease;
@@ -1521,17 +1521,39 @@ p {
   background: var(--surface);
 }
 
+.branch__diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 132px;
+}
+
 .branch__trigger {
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 13px;
   color: var(--brass);
-  padding-top: 4px;
 }
 
 .branch__body {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+}
+
+.branch__lines {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* compact (thumbnail) board: no coordinate gutters */
+.board-frame--compact {
+  display: block;
+  max-width: none;
+  width: 100%;
 }
 
 .branch__name {

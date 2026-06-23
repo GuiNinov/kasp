@@ -17,6 +17,8 @@ interface Props {
   onUserMove?: (data: MoveData) => void;
   /** Draw a hint arrow between two algebraic squares, e.g. ["d2", "d4"]. */
   arrow?: [string, string];
+  /** Thumbnail mode: drop the coordinate labels and fill the container. */
+  compact?: boolean;
 }
 
 // The library renders fixed 92px squares; we scale the whole board to fit.
@@ -42,20 +44,29 @@ function squareToPos(square: string, reversed: boolean): [number, number] {
  * remounts to whatever FEN the parent decides — applying it (accepted) or
  * snapping back (rejected). Colours are themed in styles.css.
  */
-export function Board({ fen, orientation, interactive = true, playerColor, onUserMove, arrow }: Props) {
+export function Board({
+  fen,
+  orientation,
+  interactive = true,
+  playerColor,
+  onUserMove,
+  arrow,
+  compact = false,
+}: Props) {
   const [nonce, setNonce] = useState(0);
   const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(compact ? 0.2 : 1);
+  const gutter = compact ? 0 : GUTTER;
 
   useLayoutEffect(() => {
     const el = frameRef.current;
     if (!el) return;
-    const update = () => setScale(Math.min(1, (el.clientWidth - GUTTER) / NATURAL));
+    const update = () => setScale(Math.min(1, (el.clientWidth - gutter) / NATURAL));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [gutter]);
 
   const reversed = orientation === "black";
   const px = NATURAL * scale;
@@ -66,12 +77,14 @@ export function Board({ fen, orientation, interactive = true, playerColor, onUse
   const files = (reversed ? "hgfedcba" : "abcdefgh").split("");
 
   return (
-    <div className="board-frame" ref={frameRef}>
-      <div className="board-ranks" style={{ height: px }}>
-        {ranks.map((r) => (
-          <span key={r}>{r}</span>
-        ))}
-      </div>
+    <div className={`board-frame ${compact ? "board-frame--compact" : ""}`} ref={frameRef}>
+      {!compact && (
+        <div className="board-ranks" style={{ height: px }}>
+          {ranks.map((r) => (
+            <span key={r}>{r}</span>
+          ))}
+        </div>
+      )}
 
       <div className="board" style={{ width: px, height: px }}>
         <div className="board__scale" style={{ transform: `scale(${scale})` }}>
@@ -101,11 +114,13 @@ export function Board({ fen, orientation, interactive = true, playerColor, onUse
         </div>
       </div>
 
-      <div className="board-files" style={{ width: px }}>
-        {files.map((f) => (
-          <span key={f}>{f}</span>
-        ))}
-      </div>
+      {!compact && (
+        <div className="board-files" style={{ width: px }}>
+          {files.map((f) => (
+            <span key={f}>{f}</span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

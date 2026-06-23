@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Chess } from "chess.js";
 import type { Milestone, Opening, PracticeScope, Variant } from "../types";
 import { useProgress } from "../useProgress";
-import { moveLabel, triggerSan } from "../openingGraph";
+import { fullLine, moveLabel, triggerSan } from "../openingGraph";
+import { Board } from "./Board";
 import { LessonReader } from "./LessonReader";
 
 interface Props {
@@ -82,6 +84,22 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
 
   // ── Overview: the opening's trunk + a chapter index ─────
   const opponent = opening.side === "white" ? "Black" : "White";
+  // The key position for each chapter: the end of its main line.
+  const milestoneFen = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const ms of opening.milestones) {
+      const chess = new Chess();
+      for (const m of fullLine(opening, ms.variants[0])) {
+        try {
+          chess.move(m.san);
+        } catch {
+          /* ignore */
+        }
+      }
+      map[ms.id] = chess.fen();
+    }
+    return map;
+  }, [opening]);
   return (
     <div className="lesson-page">
       <button className="link panel__back" onClick={onBack}>
@@ -114,10 +132,16 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
           const done = ms.variants.filter((v) => isDone(opening.id, v.id)).length;
           return (
             <button key={ms.id} className="branch" onClick={() => setMsId(ms.id)}>
-              <span className="branch__trigger">{trig ? `…${trig}` : "⋯"}</span>
+              <span className="branch__diagram">
+                <Board fen={milestoneFen[ms.id]} orientation={opening.side} interactive={false} compact />
+                <span className="branch__trigger">{trig ? `…${trig}` : "other replies"}</span>
+              </span>
               <span className="branch__body">
                 <span className="branch__name">{ms.name}</span>
                 <span className="branch__summary">{ms.summary}</span>
+                <span className="branch__lines">
+                  {total} line{total > 1 ? "s" : ""}
+                </span>
               </span>
               <span className={`branch__badge ${done === total ? "is-done" : ""}`}>
                 {done === total ? "✓ done" : `${done} / ${total}`}
