@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "sync-engine": "node scripts/sync-engine.mjs",
+    "check:lines": "node scripts/check-lines.mjs",
     "predev": "node scripts/sync-engine.mjs",
     "prebuild": "node scripts/sync-engine.mjs",
     "dev": "vite",
