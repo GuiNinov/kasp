@@ -1,17 +1,45 @@
 import { useEffect, useRef, useState } from "react";
+import { Chess } from "chess.js";
 import { api, type TutorContext, type TutorMessage } from "../api";
 
 interface Props {
   context: TutorContext;
+  /** Suggested moves the tutor drew (parsed from its ARROWS directive). */
+  onSuggest?: (moves: [string, string][]) => void;
+  /** Override the default quick-question chips. */
+  suggestions?: string[];
 }
 
-const SUGGESTIONS = [
+const DEFAULT_SUGGESTIONS = [
   "Why is this move played?",
   "What's my plan from here?",
   "What are common mistakes?",
 ];
 
-export function TutorChat({ context }: Props) {
+/** Remove the machine-readable ARROWS directive from what we display. */
+function stripArrows(text: string): string {
+  return text.replace(/\s*ARROWS:[^\n]*$/im, "").trimEnd();
+}
+
+/** Parse "ARROWS: Nf3 c3" (SAN) into [from, to] pairs, validating each on `fen`. */
+function parseArrows(text: string, fen: string): [string, string][] {
+  const m = text.match(/ARROWS:\s*([^\n]+)/i);
+  if (!m) return [];
+  const out: [string, string][] = [];
+  for (const token of m[1].trim().split(/[\s,]+/).filter(Boolean)) {
+    try {
+      const res = new Chess(fen).move(token);
+      if (res) out.push([res.from, res.to]);
+    } catch {
+      /* skip illegal/garbage tokens */
+    }
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+export function TutorChat({ context, onSuggest, suggestions }: Props) {
+  const SUGGESTIONS = suggestions ?? DEFAULT_SUGGESTIONS;
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState("");
@@ -36,9 +64,13 @@ export function TutorChat({ context }: Props) {
     try {
       await api.tutorChat(next, context, (chunk) => {
         acc += chunk;
-        setStreaming(acc);
+        setStreaming(stripArrows(acc));
       });
-      setMessages((m) => [...m, { role: "assistant", content: acc }]);
+      setMessages((m) => [...m, { role: "assistant", content: stripArrows(acc) }]);
+      if (onSuggest) {
+        const moves = parseArrows(acc, context.fen);
+        if (moves.length) onSuggest(moves);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

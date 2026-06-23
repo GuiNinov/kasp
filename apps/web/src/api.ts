@@ -26,6 +26,8 @@ export interface TutorContext {
   current_note?: string;
   /** A wrong move the student just tried, for "why is that bad?" answers. */
   last_mistake?: string;
+  /** Let the tutor append an ARROWS directive to suggest moves on the board. */
+  allow_arrows?: boolean;
 }
 
 /** POST to the tutor and stream the reply text, calling onToken per chunk. */

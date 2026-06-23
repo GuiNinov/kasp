@@ -17,6 +17,8 @@ interface Props {
   onUserMove?: (data: MoveData) => void;
   /** Draw a hint arrow between two algebraic squares, e.g. ["d2", "d4"]. */
   arrow?: [string, string];
+  /** Extra (e.g. tutor-suggested) arrows, drawn in a distinct colour. */
+  arrows?: [string, string][];
   /** Thumbnail mode: drop the coordinate labels and fill the container. */
   compact?: boolean;
 }
@@ -37,6 +39,10 @@ function squareToPos(square: string, reversed: boolean): [number, number] {
   return [x, y];
 }
 
+function arrowPos([from, to]: [string, string], reversed: boolean) {
+  return { start: squareToPos(from, reversed), end: squareToPos(to, reversed) };
+}
+
 /**
  * Controlled board wrapper around react-chessboard-ui, with coordinate labels.
  * The library keeps its own engine, so we treat it as fully controlled: the
@@ -51,6 +57,7 @@ export function Board({
   playerColor,
   onUserMove,
   arrow,
+  arrows,
   compact = false,
 }: Props) {
   const [nonce, setNonce] = useState(0);
@@ -70,6 +77,10 @@ export function Board({
 
   const reversed = orientation === "black";
   const px = NATURAL * scale;
+  const arrowDefs = [
+    ...(arrow ? [{ ...arrowPos(arrow, reversed), color: "#2f8f57" }] : []),
+    ...(arrows ?? []).map((a) => ({ ...arrowPos(a, reversed), color: "#d8b24a" })),
+  ];
   // Interactive boards remount per move (so a rejected move snaps back).
   // View-only boards keep a stable key so FEN changes animate the pieces.
   const boardKey = interactive ? `${fen}#${nonce}` : `view-${orientation}`;
@@ -94,17 +105,7 @@ export function Board({
             reversed={reversed}
             viewOnly={!interactive}
             playerColor={playerColor}
-            arrows={
-              arrow
-                ? [
-                    {
-                      start: squareToPos(arrow[0], reversed),
-                      end: squareToPos(arrow[1], reversed),
-                      color: "#2f8f57",
-                    },
-                  ]
-                : undefined
-            }
+            arrows={arrowDefs.length ? arrowDefs : undefined}
             onChange={(data) => {
               onUserMove?.(data);
               setNonce((n) => n + 1);

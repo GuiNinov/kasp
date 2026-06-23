@@ -12,6 +12,7 @@ interface Props {
   onBack: () => void;
   onComplete: () => void;
   onPractice: (scope?: PracticeScope) => void;
+  onExplore: () => void;
   onNext?: () => void;
   nextName?: string;
 }
@@ -32,7 +33,7 @@ interface Frame {
  * scrolling column of move-by-move passages on the other. The passage at the
  * centre of the viewport is "active" and drives the board.
  */
-export function LessonReader({ opening, milestone, variant, onBack, onComplete, onPractice, onNext, nextName }: Props) {
+export function LessonReader({ opening, milestone, variant, onBack, onComplete, onPractice, onExplore, onNext, nextName }: Props) {
   const frames = useMemo<Frame[]>(() => {
     const line = fullLine(opening, variant);
     const chess = new Chess();
@@ -235,15 +236,18 @@ export function LessonReader({ opening, milestone, variant, onBack, onComplete, 
         ))}
 
         <footer className="reader__end">
-          <p>You've read the {variant.name}.</p>
+          <p>You've read the {variant.name}. Where to next?</p>
           <div className="reader__end-actions">
+            <button className="btn" onClick={onExplore}>
+              Keep exploring with the tutor →
+            </button>
             {onNext && (
-              <button className="btn" onClick={onNext}>
+              <button className="btn btn--ghost" onClick={onNext}>
                 Next variation: {nextName} →
               </button>
             )}
             <button
-              className={onNext ? "btn btn--ghost" : "btn"}
+              className="btn btn--ghost"
               onClick={() => onPractice({ variants: [variant], label: variant.name })}
             >
               Practice this line →

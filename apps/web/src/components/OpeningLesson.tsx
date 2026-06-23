@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Milestone, Opening, PracticeScope, Side, Variant } from "../types";
 import { useProgress } from "../useProgress";
 import { lineEndFen, moveLabel, triggerSan } from "../openingGraph";
 import { Board } from "./Board";
 import { LessonReader } from "./LessonReader";
+import { TutorExplore } from "./TutorExplore";
 
 interface Props {
   opening: Opening;
@@ -21,9 +22,13 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
   const { isDone, markDone } = useProgress();
   const [msId, setMsId] = useState<string | null>(null);
   const [varId, setVarId] = useState<string | null>(null);
+  const [exploring, setExploring] = useState(false);
 
   const milestone = opening.milestones.find((m) => m.id === msId) ?? null;
   const variant = milestone?.variants.find((v) => v.id === varId) ?? null;
+
+  // Always enter a line in the reader (not mid-exploration).
+  useEffect(() => setExploring(false), [varId]);
 
   const allVariants = opening.milestones.flatMap((m) => m.variants);
   const completed = allVariants.filter((v) => isDone(opening.id, v.id)).length;
@@ -38,8 +43,18 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
     return map;
   }, [opening]);
 
-  // ── Variant walkthrough ─────────────────────────────────
+  // ── Variant: read the chapter, or explore it with the tutor ─
   if (milestone && variant) {
+    if (exploring) {
+      return (
+        <TutorExplore
+          opening={opening}
+          milestone={milestone}
+          variant={variant}
+          onBack={() => setExploring(false)}
+        />
+      );
+    }
     const idx = milestone.variants.findIndex((v) => v.id === variant.id);
     const next = milestone.variants[idx + 1];
     return (
@@ -50,7 +65,8 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
         onBack={() => setVarId(null)}
         onComplete={() => markDone(opening.id, variant.id)}
         onPractice={onPractice}
-        onNext={next ? () => setVarId(next.id) : undefined}
+        onExplore={() => setExploring(true)}
+        onNext={next ? () => { setExploring(false); setVarId(next.id); } : undefined}
         nextName={next?.name}
       />
     );

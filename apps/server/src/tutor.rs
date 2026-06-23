@@ -38,6 +38,9 @@ pub struct TutorContext {
     pub current_note: Option<String>,
     /// A wrong move the student just tried (for "why is that bad?" answers).
     pub last_mistake: Option<String>,
+    /// When true, the tutor may append an ARROWS directive to draw moves.
+    #[serde(default)]
+    pub allow_arrows: bool,
 }
 
 #[derive(Deserialize)]
@@ -66,6 +69,13 @@ fn system_prompt(ctx: &TutorContext) -> String {
         Some(m) => format!("The student just tried {m}, which is not the book move — if they ask, explain concretely why it's inferior here.", m = m),
         None => String::new(),
     };
+    let arrows = if ctx.allow_arrows {
+        "When you recommend one or more concrete moves, append a final line in EXACTLY this format: \
+\"ARROWS: <san> <san>\" using standard algebraic notation (e.g. Nf3 c3 O-O). \
+List only legal moves in the current position, at most three, and write nothing after that line."
+    } else {
+        ""
+    };
 
     format!(
         "You are Kasp, a friendly and precise chess opening tutor. \
@@ -80,7 +90,7 @@ Be concise (2–4 sentences unless they ask for more), concrete, and encouraging
 Use standard algebraic notation for moves. Focus on plans, ideas, typical pawn breaks, \
 piece placement, and common mistakes rather than long forced lines. \
 If asked about a move that isn't part of this opening, briefly explain why it's inferior. \
-Never invent illegal moves.",
+Never invent illegal moves. {arrows}",
         name = ctx.opening_name,
         eco = ctx.eco,
         side = ctx.side,
@@ -90,6 +100,7 @@ Never invent illegal moves.",
         fen = ctx.fen,
         current = current,
         mistake = mistake,
+        arrows = arrows,
     )
 }
 

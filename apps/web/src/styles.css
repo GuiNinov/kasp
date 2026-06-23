@@ -598,6 +598,21 @@ p {
   }
 }
 
+/* ── Explore with tutor (board + chat) ────────── */
+.explore-tutor {
+  display: grid;
+  grid-template-columns: minmax(360px, 600px) minmax(320px, 440px);
+  gap: 36px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .explore-tutor {
+    grid-template-columns: 1fr;
+    max-width: 620px;
+  }
+}
+
 /* ── Tutor chat ───────────────────────────────── */
 .tutor {
   display: flex;
