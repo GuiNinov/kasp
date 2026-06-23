@@ -860,6 +860,52 @@ p {
   color: var(--danger);
 }
 
+/* ── Engine / analysis ────────────────────────── */
+.explore-board {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.evalbar {
+  position: relative;
+  width: 16px;
+  flex: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1a1410; /* black's share */
+  border: 1px solid var(--line);
+}
+
+.evalbar__white {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--ivory);
+  transition: height 0.3s ease;
+}
+
+.evalbar__label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%) rotate(-90deg);
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.evalbar__label.is-white {
+  bottom: 6px;
+  color: #20180c;
+}
+
+.evalbar__label.is-black {
+  top: 10px;
+  color: var(--ivory);
+}
+
 /* ── Practice hints ───────────────────────────── */
 .hint-bar {
   display: flex;

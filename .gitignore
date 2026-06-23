@@ -21,3 +21,6 @@ dist
 
 # TS incremental build info
 *.tsbuildinfo
+
+# Synced Stockfish engine (copied from node_modules at dev/build time)
+apps/web/public/engine

@@ -4,6 +4,7 @@ import type { MoveData } from "react-chessboard-ui";
 import type { Opening, OpeningNode, Variant } from "../types";
 import { buildTree } from "../openingGraph";
 import { Board } from "./Board";
+import { ExploreBoard } from "./ExploreBoard";
 
 interface Props {
   opening: Opening;
@@ -59,8 +60,8 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
   const wrongHere = useRef(false);
   const misses = useRef<Miss[]>([]);
 
-  // Mistakes-review phase.
-  const [phase, setPhase] = useState<"line" | "review">("line");
+  // Mistakes-review / free-exploration phase.
+  const [phase, setPhase] = useState<"line" | "review" | "explore">("line");
   const [reviewIdx, setReviewIdx] = useState(0);
   const reviewList = useRef<Miss[]>([]);
 
@@ -242,6 +243,10 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
   const s = stats.current;
   const accuracy = s.attempted > 0 ? Math.round((s.firstTry / s.attempted) * 100) : null;
 
+  if (phase === "explore") {
+    return <ExploreBoard initialFen={fen} orientation={studentSide} onBack={start} />;
+  }
+
   return (
     <div className="trainer">
       <div className="trainer__board">
@@ -350,6 +355,9 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
               )}
               <button className={misses.current.length > 0 ? "btn btn--ghost" : "btn"} onClick={start}>
                 Practice again
+              </button>
+              <button className="btn btn--ghost" onClick={() => setPhase("explore")}>
+                Explore freely with the engine →
               </button>
             </div>
           </div>
