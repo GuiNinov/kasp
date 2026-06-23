@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import type { MoveData } from "react-chessboard-ui";
 import type { Opening, OpeningNode, Variant } from "../types";
-import { buildTree } from "../openingGraph";
+import { buildTree, moveLabel } from "../openingGraph";
+import type { TutorContext } from "../api";
 import { Board } from "./Board";
 import { ExploreBoard } from "./ExploreBoard";
+import { TutorChat } from "./TutorChat";
 
 interface Props {
   opening: Opening;
@@ -59,6 +61,7 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
   const stats = useRef({ attempted: 0, firstTry: 0, streak: 0, best: 0 });
   const wrongHere = useRef(false);
   const misses = useRef<Miss[]>([]);
+  const lastWrong = useRef<string>("");
 
   // Mistakes-review / free-exploration phase.
   const [phase, setPhase] = useState<"line" | "review" | "explore">("line");
@@ -90,6 +93,7 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
     stats.current = { attempted: 0, firstTry: 0, streak: 0, best: 0 };
     wrongHere.current = false;
     misses.current = [];
+    lastWrong.current = "";
     setPhase("line");
     advanceOpponent();
     setFen(game.current.fen());
@@ -116,6 +120,22 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
     const match = node.current.children.find((c) => moveReaches(game.current.fen(), c.san ?? "", reached));
 
     if (!match) {
+      // Recover the SAN of the move they tried (for the tutor's context).
+      let attempted = "";
+      try {
+        const from = game.current.fen();
+        for (const m of new Chess(from).moves({ verbose: true })) {
+          const t = new Chess(from);
+          t.move(m.san);
+          if (placement(t.fen()) === reached) {
+            attempted = m.san;
+            break;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+      lastWrong.current = attempted;
       if (!wrongHere.current) {
         const main = node.current.children[0];
         misses.current.push({ fen: game.current.fen(), san: main.san ?? "", note: main.note });
@@ -135,6 +155,7 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
       stats.current.best = Math.max(stats.current.best, stats.current.streak);
     }
     wrongHere.current = false;
+    lastWrong.current = "";
 
     game.current.move(match.san ?? "");
     node.current = match;
@@ -247,8 +268,35 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
     return <ExploreBoard initialFen={fen} orientation={studentSide} onBack={start} />;
   }
 
+  // Context for the tutor: the live position + what's expected + any slip.
+  const expected = node.current.children[0];
+  let curSan: string | undefined;
+  let curNote: string | undefined;
+  if (phase === "review") {
+    const m = reviewList.current[reviewIdx];
+    if (m && !done) {
+      curSan = m.san;
+      curNote = m.note;
+    }
+  } else if (expected && !done && isStudentTurn()) {
+    curSan = expected.san;
+    curNote = expected.note;
+  }
+  const tutorContext: TutorContext = {
+    opening_name: opening.name,
+    eco: opening.eco,
+    side: studentSide,
+    description: opening.description,
+    milestone: scopeLabel,
+    fen,
+    line_so_far: history,
+    current_move: curSan ? (phase === "review" ? curSan : moveLabel(history.length, curSan)) : undefined,
+    current_note: curNote,
+    last_mistake: lastWrong.current || undefined,
+  };
+
   return (
-    <div className="trainer">
+    <div className="lesson-stage">
       <div className="trainer__board">
         <Board
           fen={fen}
@@ -378,6 +426,8 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
           </button>
         )}
       </aside>
+
+      <TutorChat key={opening.id} context={tutorContext} />
     </div>
   );
 }

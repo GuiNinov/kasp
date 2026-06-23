@@ -14,13 +14,14 @@ const SUGGESTIONS = [
 export function TutorChat({ context }: Props) {
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState("");
+  const [streaming, setStreaming] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, loading]);
+  }, [messages, streaming, loading]);
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -30,13 +31,19 @@ export function TutorChat({ context }: Props) {
     setInput("");
     setLoading(true);
     setError(null);
+    setStreaming("");
+    let acc = "";
     try {
-      const { reply } = await api.tutorChat(next, context);
-      setMessages((m) => [...m, { role: "assistant", content: reply }]);
+      await api.tutorChat(next, context, (chunk) => {
+        acc += chunk;
+        setStreaming(acc);
+      });
+      setMessages((m) => [...m, { role: "assistant", content: acc }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
+      setStreaming("");
     }
   }
 
@@ -70,7 +77,10 @@ export function TutorChat({ context }: Props) {
           </div>
         ))}
 
-        {loading && <div className="bubble bubble--assistant bubble--thinking">Thinking…</div>}
+        {streaming && <div className="bubble bubble--assistant">{streaming}</div>}
+        {loading && !streaming && (
+          <div className="bubble bubble--assistant bubble--thinking">Thinking…</div>
+        )}
         {error && <div className="tutor__error">{error}</div>}
       </div>
 
