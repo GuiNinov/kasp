@@ -4,6 +4,7 @@ import type { MoveData } from "react-chessboard-ui";
 import type { Opening, OpeningNode, Variant } from "../types";
 import { buildTree, moveLabel } from "../openingGraph";
 import { moveReaches, placement } from "../chessMatch";
+import { evaluate } from "../engine";
 import type { TutorContext } from "../api";
 import { Board } from "./Board";
 import { ExploreBoard } from "./ExploreBoard";
@@ -40,6 +41,8 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
   const [hint, setHint] = useState(false);
   const [explain, setExplain] = useState(false);
   const [testMode, setTestMode] = useState(false);
+  const [blunderNote, setBlunderNote] = useState("");
+  const evalToken = useRef(0);
   const [, setTick] = useState(0);
 
   // Scoring (refs + tick so the display updates without extra state churn).
@@ -85,6 +88,7 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
     setTone("");
     setHint(false);
     setExplain(false);
+    setBlunderNote("");
     setDone(node.current.children.length === 0);
     setMessage(
       node.current.children.length === 0
@@ -100,6 +104,7 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
     if (done || node.current.children.length === 0 || !isStudentTurn()) return;
     setHint(false);
     setExplain(false);
+    setBlunderNote("");
 
     const reached = placement(data.FEN ?? "");
     const match = node.current.children.find((c) => moveReaches(game.current.fen(), c.san ?? "", reached));
@@ -130,6 +135,26 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
       setTone("error");
       setMessage("That's not the book move here — try again.");
       setTick((t) => t + 1);
+
+      // Ask the engine how costly the attempted move was (student's perspective).
+      const wrongFen = data.FEN ?? "";
+      if (wrongFen && attempted) {
+        const id = ++evalToken.current;
+        evaluate(wrongFen, {
+          depth: 11,
+          onUpdate: (u) => {
+            if (!u.done || id !== evalToken.current) return;
+            if (u.mate != null && -u.mate < 0) {
+              setBlunderNote(`The engine finds a forced mate against you after ${attempted}.`);
+            } else if (u.scoreCp != null) {
+              const studentCp = -u.scoreCp; // after your move it's the opponent to move
+              if (studentCp <= -120) {
+                setBlunderNote(`Engine: ${attempted} leaves you worse (${(studentCp / 100).toFixed(1)}).`);
+              }
+            }
+          },
+        });
+      }
       return;
     }
 
@@ -327,6 +352,8 @@ export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props)
         <div className={`message ${tone === "success" ? "message--success" : ""} ${tone === "error" ? "message--error" : ""}`}>
           {message}
         </div>
+
+        {blunderNote && <div className="blunder-note">⚠ {blunderNote}</div>}
 
         {!done && !testMode && (
           <div className="hint-bar">

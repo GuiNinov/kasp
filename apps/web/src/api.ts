@@ -28,6 +28,10 @@ export interface TutorContext {
   last_mistake?: string;
   /** Let the tutor append an ARROWS directive to suggest moves on the board. */
   allow_arrows?: boolean;
+  /** Stockfish eval (White's perspective), e.g. "+0.4". */
+  engine_eval?: string;
+  /** Stockfish's best move in SAN. */
+  engine_best?: string;
 }
 
 /** POST to the tutor and stream the reply text, calling onToken per chunk. */

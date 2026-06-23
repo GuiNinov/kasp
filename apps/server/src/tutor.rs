@@ -41,6 +41,10 @@ pub struct TutorContext {
     /// When true, the tutor may append an ARROWS directive to draw moves.
     #[serde(default)]
     pub allow_arrows: bool,
+    /// Stockfish evaluation of the current position (White's perspective), e.g. "+0.4".
+    pub engine_eval: Option<String>,
+    /// Stockfish's top move in SAN, e.g. "Nf3".
+    pub engine_best: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -69,6 +73,14 @@ fn system_prompt(ctx: &TutorContext) -> String {
         Some(m) => format!("The student just tried {m}, which is not the book move — if they ask, explain concretely why it's inferior here.", m = m),
         None => String::new(),
     };
+    let engine = match (&ctx.engine_eval, &ctx.engine_best) {
+        (Some(e), Some(b)) => format!(
+            "A chess engine evaluates this position at {e} (positive favours White) with the top move {b}. Use this to ground your analysis, but explain ideas in human terms.",
+            e = e, b = b
+        ),
+        (Some(e), None) => format!("A chess engine evaluates this position at {e} (positive favours White).", e = e),
+        _ => String::new(),
+    };
     let arrows = if ctx.allow_arrows {
         "When you recommend one or more concrete moves, append a final line in EXACTLY this format: \
 \"ARROWS: <san> <san>\" using standard algebraic notation (e.g. Nf3 c3 O-O). \
@@ -90,7 +102,7 @@ Be concise (2–4 sentences unless they ask for more), concrete, and encouraging
 Use standard algebraic notation for moves. Focus on plans, ideas, typical pawn breaks, \
 piece placement, and common mistakes rather than long forced lines. \
 If asked about a move that isn't part of this opening, briefly explain why it's inferior. \
-Never invent illegal moves. {arrows}",
+Never invent illegal moves. {engine} {arrows}",
         name = ctx.opening_name,
         eco = ctx.eco,
         side = ctx.side,
@@ -100,6 +112,7 @@ Never invent illegal moves. {arrows}",
         fen = ctx.fen,
         current = current,
         mistake = mistake,
+        engine = engine,
         arrows = arrows,
     )
 }
