@@ -1810,6 +1810,43 @@ p {
   color: var(--ivory);
 }
 
+/* ── Crash screen (error boundary) ────────────── */
+.crash {
+  max-width: 540px;
+  margin: 10vh auto;
+  text-align: center;
+}
+
+.crash__title {
+  font-size: clamp(26px, 3vw, 34px);
+  margin: 12px 0 14px;
+}
+
+.crash__msg {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.crash__detail {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 18px 0;
+  white-space: pre-wrap;
+  text-align: left;
+}
+
+.crash__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
 /* ── Quality floor ────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--brass);

@@ -218,7 +218,9 @@ export function LessonReader({ opening, milestone, variant, onBack, onComplete, 
           <section
             key={i}
             data-idx={i}
-            ref={(el) => (passageRefs.current[i] = el)}
+            ref={(el) => {
+              passageRefs.current[i] = el;
+            }}
             className={`passage ${i === active ? "is-active" : ""}`}
           >
             <p className="passage__eyebrow">{f.eyebrow}</p>

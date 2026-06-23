@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import type { MoveData } from "react-chessboard-ui";
 import type { Opening, OpeningNode, Variant } from "../types";
 import { buildTree, moveLabel } from "../openingGraph";
+import { moveReaches, placement } from "../chessMatch";
 import type { TutorContext } from "../api";
 import { Board } from "./Board";
 import { ExploreBoard } from "./ExploreBoard";
@@ -21,22 +22,6 @@ interface Miss {
   fen: string;
   san: string;
   note: string;
-}
-
-/** Piece-placement field of a FEN (everything before the first space). */
-function placement(fen: string): string {
-  return fen.split(" ")[0];
-}
-
-/** Does playing `san` from `fen` reach the placement `target`? */
-function moveReaches(fen: string, san: string, target: string): boolean {
-  try {
-    const probe = new Chess(fen);
-    probe.move(san);
-    return placement(probe.fen()) === target;
-  } catch {
-    return false;
-  }
 }
 
 export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props) {

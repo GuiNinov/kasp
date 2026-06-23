@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Chess } from "chess.js";
 import { api, type TutorContext, type TutorMessage } from "../api";
+import { parseArrows, stripArrows } from "../tutorArrows";
 
 interface Props {
   context: TutorContext;
@@ -15,28 +15,6 @@ const DEFAULT_SUGGESTIONS = [
   "What's my plan from here?",
   "What are common mistakes?",
 ];
-
-/** Remove the machine-readable ARROWS directive from what we display. */
-function stripArrows(text: string): string {
-  return text.replace(/\s*ARROWS:[^\n]*$/im, "").trimEnd();
-}
-
-/** Parse "ARROWS: Nf3 c3" (SAN) into [from, to] pairs, validating each on `fen`. */
-function parseArrows(text: string, fen: string): [string, string][] {
-  const m = text.match(/ARROWS:\s*([^\n]+)/i);
-  if (!m) return [];
-  const out: [string, string][] = [];
-  for (const token of m[1].trim().split(/[\s,]+/).filter(Boolean)) {
-    try {
-      const res = new Chess(fen).move(token);
-      if (res) out.push([res.from, res.to]);
-    } catch {
-      /* skip illegal/garbage tokens */
-    }
-    if (out.length >= 3) break;
-  }
-  return out;
-}
 
 export function TutorChat({ context, onSuggest, suggestions }: Props) {
   const SUGGESTIONS = suggestions ?? DEFAULT_SUGGESTIONS;
