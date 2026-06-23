@@ -64,21 +64,24 @@ export function OpeningList({ openings, loading, onChoose }: Props) {
           className={`star ${starred ? "is-on" : ""}`}
           title={starred ? "In your repertoire" : "Add to your repertoire"}
           aria-label={starred ? "Remove from repertoire" : "Add to repertoire"}
+          aria-pressed={starred}
           onClick={(e) => {
             e.stopPropagation();
             toggle(o.id);
           }}
         >
-          {starred ? "★" : "☆"}
+          <span aria-hidden>★</span>
         </button>
         <div className="opening-card__head">
           <span className="opening-card__eco">{o.eco}</span>
-          <span className={`pill pill--${o.side}`}>{o.side}</span>
         </div>
         <span className="opening-card__name">{o.name}</span>
         <p className="opening-card__desc">{o.description}</p>
         <div className="opening-card__meta">
-          <span className={`tag tag--${diff}`}>{diff}</span>
+          <span className="opening-card__tags">
+            <span className={`pill pill--${o.side}`}>{o.side}</span>
+            <span className={`tag tag--${diff}`}>{diff}</span>
+          </span>
           <span className="opening-card__cta">Study →</span>
         </div>
       </div>
