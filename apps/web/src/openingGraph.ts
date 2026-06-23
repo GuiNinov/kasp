@@ -1,0 +1,45 @@
+import type { Move, Opening, OpeningNode, Side, Variant } from "./types";
+
+/** The full line for a variant: the shared setup followed by its moves. */
+export function fullLine(opening: Opening, variant: Variant): Move[] {
+  return [...opening.setup, ...variant.moves];
+}
+
+/** Side to move for a 0-based ply index (White starts). */
+export function sideAtPly(plyIndex: number): Side {
+  return plyIndex % 2 === 0 ? "white" : "black";
+}
+
+/** Pretty move label, e.g. "3. Bg5" or "3… Nf6". */
+export function moveLabel(plyIndex: number, san: string): string {
+  const number = Math.floor(plyIndex / 2) + 1;
+  return sideAtPly(plyIndex) === "white" ? `${number}. ${san}` : `${number}… ${san}`;
+}
+
+/**
+ * Merge every variant's full line into one tree — the graph the Practice
+ * trainer walks. Shared prefixes (the setup, common move orders) collapse into
+ * shared nodes; branch points become nodes with several children.
+ */
+export function buildPracticeTree(opening: Opening): OpeningNode {
+  const root: OpeningNode = { note: "", children: [] };
+  for (const ms of opening.milestones) {
+    for (const v of ms.variants) {
+      let node = root;
+      for (const mv of fullLine(opening, v)) {
+        let child = node.children.find((c) => c.san === mv.san);
+        if (!child) {
+          child = { san: mv.san, note: mv.note, children: [] };
+          node.children.push(child);
+        }
+        node = child;
+      }
+    }
+  }
+  return root;
+}
+
+/** The opponent's branching move for a variant (its first move after setup). */
+export function triggerSan(variant: Variant): string {
+  return variant.moves[0]?.san ?? "";
+}

@@ -1,18 +1,23 @@
 export type Side = "white" | "black";
 
-export interface OpeningMove {
+export interface Move {
   san: string;
-  side: Side;
   note: string;
 }
 
-export interface OpeningSummary {
+export interface Variant {
   id: string;
   name: string;
-  eco: string;
-  side: Side;
-  description: string;
-  move_count: number;
+  summary: string;
+  /** Continuation after the opening's `setup`; starts with the opponent's move. */
+  moves: Move[];
+}
+
+export interface Milestone {
+  id: string;
+  name: string;
+  summary: string;
+  variants: Variant[];
 }
 
 export interface Opening {
@@ -21,5 +26,24 @@ export interface Opening {
   eco: string;
   side: Side;
   description: string;
-  moves: OpeningMove[];
+  /** Shared trunk moves; ends on the student's move. */
+  setup: Move[];
+  milestones: Milestone[];
+}
+
+export interface OpeningSummary {
+  id: string;
+  name: string;
+  eco: string;
+  side: Side;
+  description: string;
+  milestone_count: number;
+  variant_count: number;
+}
+
+/** A node in the merged practice graph (built client-side from the variants). */
+export interface OpeningNode {
+  san?: string;
+  note: string;
+  children: OpeningNode[];
 }
