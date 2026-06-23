@@ -1,8 +1,22 @@
+import { Chess } from "chess.js";
 import type { Move, Opening, OpeningNode, Side, Variant } from "./types";
 
 /** The full line for a variant: the shared setup followed by its moves. */
 export function fullLine(opening: Opening, variant: Variant): Move[] {
   return [...opening.setup, ...variant.moves];
+}
+
+/** FEN of the position at the end of a variant's main line (for diagrams). */
+export function lineEndFen(opening: Opening, variant: Variant): string {
+  const chess = new Chess();
+  for (const m of fullLine(opening, variant)) {
+    try {
+      chess.move(m.san);
+    } catch {
+      /* ignore */
+    }
+  }
+  return chess.fen();
 }
 
 /** Side to move for a 0-based ply index (White starts). */

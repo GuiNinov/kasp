@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { Chess } from "chess.js";
-import type { Milestone, Opening, PracticeScope, Variant } from "../types";
+import type { Milestone, Opening, PracticeScope, Side, Variant } from "../types";
 import { useProgress } from "../useProgress";
-import { fullLine, moveLabel, triggerSan } from "../openingGraph";
+import { lineEndFen, moveLabel, triggerSan } from "../openingGraph";
 import { Board } from "./Board";
 import { LessonReader } from "./LessonReader";
 
@@ -34,15 +33,7 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
   const milestoneFen = useMemo(() => {
     const map: Record<string, string> = {};
     for (const ms of opening.milestones) {
-      const chess = new Chess();
-      for (const m of fullLine(opening, ms.variants[0])) {
-        try {
-          chess.move(m.san);
-        } catch {
-          /* ignore */
-        }
-      }
-      map[ms.id] = chess.fen();
+      map[ms.id] = lineEndFen(opening, ms.variants[0]);
     }
     return map;
   }, [opening]);
@@ -91,6 +82,8 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
             <VariantCard
               key={v.id}
               variant={v}
+              fen={lineEndFen(opening, v)}
+              orientation={opening.side}
               done={isDone(opening.id, v.id)}
               onClick={() => setVarId(v.id)}
             />
@@ -162,15 +155,22 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
 
 function VariantCard({
   variant,
+  fen,
+  orientation,
   done,
   onClick,
 }: {
   variant: Variant;
+  fen: string;
+  orientation: Side;
   done: boolean;
   onClick: () => void;
 }) {
   return (
     <button className={`variant-card ${done ? "is-done" : ""}`} onClick={onClick}>
+      <span className="variant-card__diagram">
+        <Board fen={fen} orientation={orientation} interactive={false} compact />
+      </span>
       <div className="variant-card__head">
         <span className="variant-card__name">{variant.name}</span>
         <span className="variant-card__tick">{done ? "✓" : ""}</span>
