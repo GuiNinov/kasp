@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
-import type { Milestone, Opening, Variant } from "../types";
+import type { Milestone, Opening, PracticeScope, Variant } from "../types";
 import type { TutorContext } from "../api";
 import { Board } from "./Board";
 import { TutorChat } from "./TutorChat";
@@ -12,7 +12,7 @@ interface Props {
   variant: Variant;
   onBack: () => void;
   onComplete: () => void;
-  onPractice: () => void;
+  onPractice: (scope?: PracticeScope) => void;
   onNext?: () => void;
   nextName?: string;
 }
@@ -153,8 +153,11 @@ export function LessonWalkthrough({
                 Next line: {nextName} →
               </button>
             )}
-            <button className={onNext ? "btn btn--ghost" : "btn"} onClick={onPractice}>
-              Practice this opening →
+            <button
+              className={onNext ? "btn btn--ghost" : "btn"}
+              onClick={() => onPractice({ variants: [variant], label: variant.name })}
+            >
+              Practice this line →
             </button>
             <button className="link" onClick={() => setStep(0)}>
               Replay this line

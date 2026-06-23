@@ -21,6 +21,7 @@ interface Props {
 
 // The library renders fixed 92px squares; we scale the whole board to fit.
 const NATURAL = 8 * 92;
+const GUTTER = 18; // px reserved for coordinate labels
 
 // Algebraic square -> the library's CellPos: [fileIndex, 8 - rank].
 // Arrows aren't auto-flipped for a reversed board, so we rotate them ourselves.
@@ -35,53 +36,72 @@ function squareToPos(square: string, reversed: boolean): [number, number] {
 }
 
 /**
- * Controlled board wrapper around react-chessboard-ui. The library keeps its
- * own engine, so we treat it as fully controlled: the board is keyed by the
- * FEN plus a move-nonce, so after every user move it remounts to whatever FEN
- * the parent decides — applying it (accepted) or snapping back (rejected).
- * Colours are themed in styles.css; size is handled by a responsive scale.
+ * Controlled board wrapper around react-chessboard-ui, with coordinate labels.
+ * The library keeps its own engine, so we treat it as fully controlled: the
+ * board is keyed by the FEN plus a move-nonce, so after every user move it
+ * remounts to whatever FEN the parent decides — applying it (accepted) or
+ * snapping back (rejected). Colours are themed in styles.css.
  */
 export function Board({ fen, orientation, interactive = true, playerColor, onUserMove, arrow }: Props) {
   const [nonce, setNonce] = useState(0);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   useLayoutEffect(() => {
-    const el = wrapRef.current;
+    const el = frameRef.current;
     if (!el) return;
-    const update = () => setScale(Math.min(1, el.clientWidth / NATURAL));
+    const update = () => setScale(Math.min(1, (el.clientWidth - GUTTER) / NATURAL));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
+  const reversed = orientation === "black";
+  const px = NATURAL * scale;
+  const ranks = reversed ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
+  const files = (reversed ? "hgfedcba" : "abcdefgh").split("");
+
   return (
-    <div className="board" ref={wrapRef} style={{ height: NATURAL * scale }}>
-      <div className="board__scale" style={{ transform: `scale(${scale})` }}>
-        <ChessBoard
-          key={`${fen}#${nonce}`}
-          FEN={fen}
-          reversed={orientation === "black"}
-          viewOnly={!interactive}
-          playerColor={playerColor}
-          arrows={
-            arrow
-              ? [
-                  {
-                    start: squareToPos(arrow[0], orientation === "black"),
-                    end: squareToPos(arrow[1], orientation === "black"),
-                    color: "#2f8f57",
-                  },
-                ]
-              : undefined
-          }
-          onChange={(data) => {
-            onUserMove?.(data);
-            setNonce((n) => n + 1);
-          }}
-          onEndGame={() => {}}
-        />
+    <div className="board-frame" ref={frameRef}>
+      <div className="board-ranks" style={{ height: px }}>
+        {ranks.map((r) => (
+          <span key={r}>{r}</span>
+        ))}
+      </div>
+
+      <div className="board" style={{ width: px, height: px }}>
+        <div className="board__scale" style={{ transform: `scale(${scale})` }}>
+          <ChessBoard
+            key={`${fen}#${nonce}`}
+            FEN={fen}
+            reversed={reversed}
+            viewOnly={!interactive}
+            playerColor={playerColor}
+            arrows={
+              arrow
+                ? [
+                    {
+                      start: squareToPos(arrow[0], reversed),
+                      end: squareToPos(arrow[1], reversed),
+                      color: "#2f8f57",
+                    },
+                  ]
+                : undefined
+            }
+            onChange={(data) => {
+              onUserMove?.(data);
+              setNonce((n) => n + 1);
+            }}
+            onEndGame={() => {}}
+          />
+        </div>
+      </div>
+
+      <div className="board-files" style={{ width: px }}>
+        {files.map((f) => (
+          <span key={f}>{f}</span>
+        ))}
       </div>
     </div>
   );

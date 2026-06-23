@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Opening } from "../types";
+import type { Opening, PracticeScope } from "../types";
 import { OpeningLesson } from "./OpeningLesson";
 import { OpeningTrainer } from "./OpeningTrainer";
 
@@ -14,22 +14,38 @@ type Mode = "overview" | "learn" | "practice";
 /** Per-opening hub: choose to learn (guided) or practice (hands-on). */
 export function OpeningSession({ opening, onExit }: Props) {
   const [mode, setMode] = useState<Mode>("overview");
+  const [scope, setScope] = useState<PracticeScope | null>(null);
 
   // Reset to the hub whenever a different opening is opened.
-  useEffect(() => setMode("overview"), [opening]);
+  useEffect(() => {
+    setMode("overview");
+    setScope(null);
+  }, [opening]);
+
+  function practice(s: PracticeScope | null) {
+    setScope(s);
+    setMode("practice");
+  }
 
   if (mode === "learn") {
     return (
       <OpeningLesson
         opening={opening}
-        onPractice={() => setMode("practice")}
+        onPractice={(s) => practice(s ?? null)}
         onBack={() => setMode("overview")}
       />
     );
   }
 
   if (mode === "practice") {
-    return <OpeningTrainer opening={opening} onBack={() => setMode("overview")} />;
+    return (
+      <OpeningTrainer
+        opening={opening}
+        variants={scope?.variants}
+        scopeLabel={scope?.label}
+        onBack={() => setMode("overview")}
+      />
+    );
   }
 
   return (
@@ -56,7 +72,7 @@ export function OpeningSession({ opening, onExit }: Props) {
             A narrated walkthrough of every move and the idea behind it.
           </span>
         </button>
-        <button className="action-card" onClick={() => setMode("practice")}>
+        <button className="action-card" onClick={() => practice(null)}>
           <span className="action-card__kicker">Hands-on</span>
           <span className="action-card__title">Practice</span>
           <span className="action-card__sub">Play the line yourself against the book.</span>

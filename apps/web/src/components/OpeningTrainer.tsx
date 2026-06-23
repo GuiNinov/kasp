@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import type { MoveData } from "react-chessboard-ui";
-import type { Opening, OpeningNode } from "../types";
-import { buildPracticeTree } from "../openingGraph";
+import type { Opening, OpeningNode, Variant } from "../types";
+import { buildTree } from "../openingGraph";
 import { Board } from "./Board";
 
 interface Props {
   opening: Opening;
   onBack: () => void;
+  /** Lines to drill. Defaults to the whole opening. */
+  variants?: Variant[];
+  /** What's being drilled, shown in the header. */
+  scopeLabel?: string;
+}
+
+interface Miss {
+  fen: string;
+  san: string;
+  note: string;
 }
 
 /** Piece-placement field of a FEN (everything before the first space). */
@@ -15,8 +25,24 @@ function placement(fen: string): string {
   return fen.split(" ")[0];
 }
 
-export function OpeningTrainer({ opening, onBack }: Props) {
-  const tree = useMemo(() => buildPracticeTree(opening), [opening]);
+/** Does playing `san` from `fen` reach the placement `target`? */
+function moveReaches(fen: string, san: string, target: string): boolean {
+  try {
+    const probe = new Chess(fen);
+    probe.move(san);
+    return placement(probe.fen()) === target;
+  } catch {
+    return false;
+  }
+}
+
+export function OpeningTrainer({ opening, onBack, variants, scopeLabel }: Props) {
+  const lines = useMemo(
+    () => variants ?? opening.milestones.flatMap((m) => m.variants),
+    [opening, variants]
+  );
+  const tree = useMemo(() => buildTree(opening, lines), [opening, lines]);
+
   const game = useRef(new Chess());
   const node = useRef<OpeningNode>(tree);
   const [fen, setFen] = useState(game.current.fen());
@@ -25,8 +51,18 @@ export function OpeningTrainer({ opening, onBack }: Props) {
   const [done, setDone] = useState(false);
   const [hint, setHint] = useState(false);
   const [explain, setExplain] = useState(false);
-  // Bump to force a re-render after mutating the game/node refs.
+  const [testMode, setTestMode] = useState(false);
   const [, setTick] = useState(0);
+
+  // Scoring (refs + tick so the display updates without extra state churn).
+  const stats = useRef({ attempted: 0, firstTry: 0, streak: 0, best: 0 });
+  const wrongHere = useRef(false);
+  const misses = useRef<Miss[]>([]);
+
+  // Mistakes-review phase.
+  const [phase, setPhase] = useState<"line" | "review">("line");
+  const [reviewIdx, setReviewIdx] = useState(0);
+  const reviewList = useRef<Miss[]>([]);
 
   const studentSide = opening.side;
 
@@ -34,7 +70,6 @@ export function OpeningTrainer({ opening, onBack }: Props) {
     return (game.current.turn() === "w") === (studentSide === "white");
   }
 
-  /** Play the opponent's modeled replies until it's the student's turn again. */
   function advanceOpponent(): OpeningNode[] {
     const played: OpeningNode[] = [];
     while (node.current.children.length > 0 && !isStudentTurn()) {
@@ -51,51 +86,54 @@ export function OpeningTrainer({ opening, onBack }: Props) {
     const fresh = new Chess();
     game.current = fresh;
     node.current = tree;
-    advanceOpponent(); // e.g. White's first move when you play Black
+    stats.current = { attempted: 0, firstTry: 0, streak: 0, best: 0 };
+    wrongHere.current = false;
+    misses.current = [];
+    setPhase("line");
+    advanceOpponent();
     setFen(game.current.fen());
     setTone("");
     setHint(false);
     setExplain(false);
-    if (node.current.children.length === 0) {
-      setDone(true);
-      setMessage("This line has no moves for you to play.");
-    } else {
-      setDone(false);
-      setMessage("Your move — find the book continuation.");
-    }
+    setDone(node.current.children.length === 0);
+    setMessage(
+      node.current.children.length === 0
+        ? "This line has no moves to play."
+        : "Your move — find the book continuation."
+    );
     setTick((t) => t + 1);
   }
 
-  // (Re)start whenever the opening changes.
-  useEffect(start, [opening]);
+  useEffect(start, [tree]);
 
-  /**
-   * The user made a (legal) move. The board reports the resulting position;
-   * we accept it if its placement matches one of the book continuations,
-   * otherwise the board remounts and snaps back.
-   */
-  function onUserMove(data: MoveData) {
+  function onLineMove(data: MoveData) {
     if (done || node.current.children.length === 0 || !isStudentTurn()) return;
     setHint(false);
     setExplain(false);
 
     const reached = placement(data.FEN ?? "");
-    const match = node.current.children.find((c) => {
-      const probe = new Chess(game.current.fen());
-      try {
-        probe.move(c.san ?? "");
-      } catch {
-        return false;
-      }
-      return placement(probe.fen()) === reached;
-    });
+    const match = node.current.children.find((c) => moveReaches(game.current.fen(), c.san ?? "", reached));
 
     if (!match) {
+      if (!wrongHere.current) {
+        const main = node.current.children[0];
+        misses.current.push({ fen: game.current.fen(), san: main.san ?? "", note: main.note });
+      }
+      wrongHere.current = true;
+      stats.current.streak = 0;
       setTone("error");
       setMessage("That's not the book move here — try again.");
-      setTick((t) => t + 1); // remount the board back to the current position
+      setTick((t) => t + 1);
       return;
     }
+
+    stats.current.attempted += 1;
+    if (!wrongHere.current) {
+      stats.current.firstTry += 1;
+      stats.current.streak += 1;
+      stats.current.best = Math.max(stats.current.best, stats.current.streak);
+    }
+    wrongHere.current = false;
 
     game.current.move(match.san ?? "");
     node.current = match;
@@ -103,65 +141,106 @@ export function OpeningTrainer({ opening, onBack }: Props) {
     const reply = advanceOpponent();
     setFen(game.current.fen());
 
-    let msg = `✓ ${playedSan} — ${match.note}`;
-    const lastReply = reply[reply.length - 1];
-    if (lastReply) {
-      msg += `  ·  Opponent: ${lastReply.san} — ${lastReply.note}`;
-    }
-
     if (node.current.children.length === 0) {
       setDone(true);
       setTone("success");
-      setMessage("Line complete — well played. Reset to drill it again (the opponent may vary).");
+      setMessage(`Line complete — well played.`);
     } else {
       setTone("success");
-      setMessage(msg);
+      const last = reply[reply.length - 1];
+      setMessage(`✓ ${playedSan} — ${match.note}${last ? `  ·  Opponent: ${last.san}` : ""}`);
     }
     setTick((t) => t + 1);
   }
 
-  // The next book move (for the hint arrow and explanation). The main child.
+  function onReviewMove(data: MoveData) {
+    const m = reviewList.current[reviewIdx];
+    if (!m) return;
+    if (moveReaches(m.fen, m.san, placement(data.FEN ?? ""))) {
+      const nextIdx = reviewIdx + 1;
+      if (nextIdx >= reviewList.current.length) {
+        setDone(true);
+        setTone("success");
+        setMessage("All mistakes cleared. Nicely done.");
+        setTick((t) => t + 1);
+      } else {
+        setReviewIdx(nextIdx);
+        game.current = new Chess(reviewList.current[nextIdx].fen);
+        setFen(reviewList.current[nextIdx].fen);
+        setTone("");
+        setHint(false);
+        setMessage(`Mistake ${nextIdx + 1} of ${reviewList.current.length} — find the move.`);
+        setTick((t) => t + 1);
+      }
+    } else {
+      setTone("error");
+      setMessage("Not quite — try the book move again.");
+      setTick((t) => t + 1);
+    }
+  }
+
+  function startReview() {
+    reviewList.current = [...misses.current];
+    setReviewIdx(0);
+    setPhase("review");
+    setDone(false);
+    setTone("");
+    setHint(false);
+    setExplain(false);
+    const first = reviewList.current[0];
+    game.current = new Chess(first.fen);
+    setFen(first.fen);
+    setMessage(`Mistake 1 of ${reviewList.current.length} — find the move.`);
+    setTick((t) => t + 1);
+  }
+
+  // Next book move → the hint arrow + explanation (works in both phases).
   const nextHint = useMemo(() => {
+    if (phase === "review") {
+      const m = reviewList.current[reviewIdx];
+      if (!m || done) return null;
+      try {
+        const mv = new Chess(m.fen).move(m.san);
+        return { from: mv.from as string, to: mv.to as string, note: m.note };
+      } catch {
+        return null;
+      }
+    }
     if (done || !isStudentTurn() || node.current.children.length === 0) return null;
     const child = node.current.children[0];
     try {
-      const probe = new Chess(game.current.fen());
-      const mv = probe.move(child.san ?? "");
+      const mv = new Chess(game.current.fen()).move(child.san ?? "");
       return { from: mv.from as string, to: mv.to as string, note: child.note };
     } catch {
       return null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, done]);
+  }, [fen, done, phase, reviewIdx]);
 
   const hintArrow: [string, string] | undefined =
     hint && nextHint ? [nextHint.from, nextHint.to] : undefined;
 
-  // Build the score sheet from the moves actually played this game.
+  // Score sheet (line phase) built from the moves played.
   const history = game.current.history();
-  const studentToMove = !done && node.current.children.length > 0 && isStudentTurn();
-  const pendingPly = studentToMove ? history.length : -1;
-
+  const studentToMove = phase === "line" && !done && node.current.children.length > 0 && isStudentTurn();
   const rows: { no: number; white?: string; black?: string }[] = [];
   for (let i = 0; i < history.length; i += 2) {
     rows.push({ no: i / 2 + 1, white: history[i], black: history[i + 1] });
   }
-  if (pendingPly >= 0) {
-    const no = Math.floor(pendingPly / 2) + 1;
-    if (pendingPly % 2 === 0) {
-      rows.push({ no, white: "?", black: undefined });
-    } else {
-      rows[rows.length - 1] = { ...rows[rows.length - 1], black: "?" };
-    }
+  if (studentToMove) {
+    const ply = history.length;
+    const no = Math.floor(ply / 2) + 1;
+    if (ply % 2 === 0) rows.push({ no, white: "?", black: undefined });
+    else rows[rows.length - 1] = { ...rows[rows.length - 1], black: "?" };
   }
-
   function ply(text?: string) {
     if (text === undefined) return <span className="scoresheet__ply">·</span>;
     const pending = text === "?";
-    return (
-      <span className={`scoresheet__ply ${pending ? "is-current" : "is-done"}`}>{text}</span>
-    );
+    return <span className={`scoresheet__ply ${pending ? "is-current" : "is-done"}`}>{text}</span>;
   }
+
+  const s = stats.current;
+  const accuracy = s.attempted > 0 ? Math.round((s.firstTry / s.attempted) * 100) : null;
 
   return (
     <div className="trainer">
@@ -171,11 +250,13 @@ export function OpeningTrainer({ opening, onBack }: Props) {
           orientation={studentSide}
           interactive={!done}
           playerColor={studentSide}
-          onUserMove={onUserMove}
+          onUserMove={phase === "review" ? onReviewMove : onLineMove}
           arrow={hintArrow}
         />
         <p className="muted board__hint">
-          Drag a piece to move. The opponent may vary — answer what's played.
+          {phase === "review"
+            ? "Replay the move you missed. Drag a piece to move."
+            : "Drag a piece to move. The opponent may vary — answer what's played."}
         </p>
       </div>
 
@@ -184,37 +265,49 @@ export function OpeningTrainer({ opening, onBack }: Props) {
           ← Back
         </button>
         <div className="trainer__head">
-          <p className="eyebrow">{opening.eco} · Practice</p>
-          <h2>{opening.name}</h2>
+          <p className="eyebrow">
+            {opening.eco} · {phase === "review" ? "Review" : "Practice"}
+          </p>
+          <h2>{scopeLabel ?? opening.name}</h2>
         </div>
+
         <div className="trainer__tags">
           <span className={`pill pill--${studentSide}`}>Play as {studentSide}</span>
-          <span className="muted">{done ? "Line complete" : "In progress"}</span>
+          <span className="muted">Streak {s.streak}</span>
+          {accuracy !== null && <span className="muted">Accuracy {accuracy}%</span>}
+          {phase === "line" && (
+            <button
+              className={`filter-chip ${testMode ? "is-active" : ""}`}
+              onClick={() => setTestMode((t) => !t)}
+              title="Hide hints and just play"
+            >
+              Test mode
+            </button>
+          )}
         </div>
-        <p className="trainer__desc">{opening.description}</p>
 
         <div className={`message ${tone === "success" ? "message--success" : ""} ${tone === "error" ? "message--error" : ""}`}>
           {message}
         </div>
 
-        {!done && (
+        {!done && !testMode && (
           <div className="hint-bar">
             <button
               className={`hint-btn ${hint ? "is-active" : ""}`}
               onClick={() => setHint((h) => !h)}
               disabled={!nextHint}
-              title="Show the next move as an arrow on the board"
             >
               <span aria-hidden>↗</span> See movement
             </button>
-            <button
-              className={`hint-btn ${explain ? "is-active" : ""}`}
-              onClick={() => setExplain((e) => !e)}
-              disabled={!nextHint}
-              title="Explain why this move matters"
-            >
-              <span aria-hidden>ⓘ</span> Explain
-            </button>
+            {phase === "line" && (
+              <button
+                className={`hint-btn ${explain ? "is-active" : ""}`}
+                onClick={() => setExplain((e) => !e)}
+                disabled={!nextHint}
+              >
+                <span aria-hidden>ⓘ</span> Explain
+              </button>
+            )}
           </div>
         )}
 
@@ -225,24 +318,57 @@ export function OpeningTrainer({ opening, onBack }: Props) {
           </div>
         )}
 
-        <div className="scoresheet">
-          <div className="scoresheet__row scoresheet__head">
-            <span>#</span>
-            <span>White</span>
-            <span>Black</span>
-          </div>
-          {rows.map((r) => (
-            <div className="scoresheet__row" key={r.no}>
-              <span className="scoresheet__no">{r.no}</span>
-              {ply(r.white)}
-              {ply(r.black)}
+        {phase === "line" && (
+          <div className="scoresheet">
+            <div className="scoresheet__row scoresheet__head">
+              <span>#</span>
+              <span>White</span>
+              <span>Black</span>
             </div>
-          ))}
-        </div>
+            {rows.map((r) => (
+              <div className="scoresheet__row" key={r.no}>
+                <span className="scoresheet__no">{r.no}</span>
+                {ply(r.white)}
+                {ply(r.black)}
+              </div>
+            ))}
+          </div>
+        )}
 
-        <button className="btn btn--ghost" onClick={start}>
-          Reset line
-        </button>
+        {done && phase === "line" && (
+          <div className="summary">
+            <div className="summary__stats">
+              <div><span className="summary__num">{accuracy ?? 100}%</span><span className="summary__lbl">accuracy</span></div>
+              <div><span className="summary__num">{s.best}</span><span className="summary__lbl">best streak</span></div>
+              <div><span className="summary__num">{misses.current.length}</span><span className="summary__lbl">misses</span></div>
+            </div>
+            <div className="summary__actions">
+              {misses.current.length > 0 && (
+                <button className="btn" onClick={startReview}>
+                  Drill {misses.current.length} mistake{misses.current.length > 1 ? "s" : ""} →
+                </button>
+              )}
+              <button className={misses.current.length > 0 ? "btn btn--ghost" : "btn"} onClick={start}>
+                Practice again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {done && phase === "review" && (
+          <div className="summary">
+            <p className="summary__cleared">✓ Mistakes cleared.</p>
+            <button className="btn" onClick={start}>
+              Practice the line again
+            </button>
+          </div>
+        )}
+
+        {!done && phase === "line" && (
+          <button className="btn btn--ghost" onClick={start}>
+            Reset line
+          </button>
+        )}
       </aside>
     </div>
   );

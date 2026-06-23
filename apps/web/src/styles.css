@@ -329,6 +329,65 @@ p {
   margin-top: 8px;
 }
 
+.catalogue__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.search {
+  flex: 1;
+  min-width: 220px;
+  font-family: var(--ui);
+  font-size: 14px;
+  color: var(--ivory);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.search:focus {
+  outline: none;
+  border-color: var(--brass);
+}
+
+.filter-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.filter-chip {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.filter-chip:hover {
+  border-color: var(--brass);
+  color: var(--ivory);
+}
+
+.filter-chip.is-active {
+  background: rgba(201, 162, 75, 0.14);
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+.catalogue__empty {
+  padding: 24px 0;
+}
+
 .opening-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -663,10 +722,46 @@ p {
   align-self: stretch;
 }
 
-.board {
-  position: relative;
+.board-frame {
+  display: grid;
+  grid-template-columns: 18px auto;
+  grid-template-rows: auto 18px;
   width: 100%;
-  max-width: 620px;
+  max-width: 638px;
+}
+
+.board-ranks {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.board-files {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+}
+
+.board-ranks span,
+.board-files span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.board-files span {
+  padding-top: 4px;
+}
+
+.board {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -825,6 +920,61 @@ p {
   margin: 6px 0 0;
   font-size: 14.5px;
   line-height: 1.55;
+}
+
+/* ── Practice summary ─────────────────────────── */
+.summary {
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.summary__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.summary__stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary__num {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--brass);
+}
+
+.summary__lbl {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.summary__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary__actions .btn {
+  margin-top: 0;
+}
+
+.summary__cleared {
+  font-family: var(--display);
+  font-size: 17px;
+  color: var(--sage);
+  margin: 0 0 12px;
 }
 
 /* ── Score sheet (practice move list) ─────────── */

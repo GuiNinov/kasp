@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { Milestone, Opening, Variant } from "../types";
+import type { Milestone, Opening, PracticeScope, Variant } from "../types";
 import { useProgress } from "../useProgress";
 import { moveLabel, triggerSan } from "../openingGraph";
 import { LessonWalkthrough } from "./LessonWalkthrough";
 
 interface Props {
   opening: Opening;
-  onPractice: () => void;
+  onPractice: (scope?: PracticeScope) => void;
   onBack: () => void;
 }
 
@@ -59,6 +59,12 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
         <p className="muted lesson-page__count">
           {msDone} / {milestone.variants.length} lines studied
         </p>
+        <button
+          className="btn btn--ghost lesson-page__practice"
+          onClick={() => onPractice({ variants: milestone.variants, label: milestone.name })}
+        >
+          Practice this milestone →
+        </button>
 
         <div className="variant-grid">
           {milestone.variants.map((v) => (
@@ -111,7 +117,7 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
         ))}
       </div>
 
-      <button className="btn btn--ghost lesson-page__practice" onClick={onPractice}>
+      <button className="btn btn--ghost lesson-page__practice" onClick={() => onPractice()}>
         Skip to practice →
       </button>
     </div>

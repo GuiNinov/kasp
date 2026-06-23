@@ -21,22 +21,26 @@ export function moveLabel(plyIndex: number, san: string): string {
  * trainer walks. Shared prefixes (the setup, common move orders) collapse into
  * shared nodes; branch points become nodes with several children.
  */
-export function buildPracticeTree(opening: Opening): OpeningNode {
+/** Merge a chosen set of variant lines into one practice tree. */
+export function buildTree(opening: Opening, variants: Variant[]): OpeningNode {
   const root: OpeningNode = { note: "", children: [] };
-  for (const ms of opening.milestones) {
-    for (const v of ms.variants) {
-      let node = root;
-      for (const mv of fullLine(opening, v)) {
-        let child = node.children.find((c) => c.san === mv.san);
-        if (!child) {
-          child = { san: mv.san, note: mv.note, children: [] };
-          node.children.push(child);
-        }
-        node = child;
+  for (const v of variants) {
+    let node = root;
+    for (const mv of fullLine(opening, v)) {
+      let child = node.children.find((c) => c.san === mv.san);
+      if (!child) {
+        child = { san: mv.san, note: mv.note, children: [] };
+        node.children.push(child);
       }
+      node = child;
     }
   }
   return root;
+}
+
+/** All variant lines in an opening, merged into one tree. */
+export function buildPracticeTree(opening: Opening): OpeningNode {
+  return buildTree(opening, opening.milestones.flatMap((m) => m.variants));
 }
 
 /** The opponent's branching move for a variant (its first move after setup). */

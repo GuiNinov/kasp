@@ -47,3 +47,9 @@ export interface OpeningNode {
   note: string;
   children: OpeningNode[];
 }
+
+/** A subset of lines to drill in Practice, with a label for the header. */
+export interface PracticeScope {
+  variants: Variant[];
+  label: string;
+}
