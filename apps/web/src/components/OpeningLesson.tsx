@@ -80,7 +80,8 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
     );
   }
 
-  // ── Overview: branch diagram + milestone index ──────────
+  // ── Overview: the opening's trunk + a chapter index ─────
+  const opponent = opening.side === "white" ? "Black" : "White";
   return (
     <div className="lesson-page">
       <button className="link panel__back" onClick={onBack}>
@@ -89,32 +90,41 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
       <p className="eyebrow">{opening.eco} · Learn</p>
       <h2 className="lesson-page__title">{opening.name}</h2>
       <p className="lesson-page__summary">{opening.description}</p>
-      <p className="muted lesson-page__count">
-        {completed} / {allVariants.length} lines studied across {opening.milestones.length} milestones
+      <p className="muted lesson-page__count">{completed} / {allVariants.length} lines studied</p>
+
+      <div className="trunk">
+        <p className="trunk__label">The opening so far</p>
+        <div className="trunk__moves">
+          {opening.setup.map((m, i) => (
+            <span className="move-chip" key={i}>
+              {moveLabel(i, m.san)}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <p className="branch-intro">
+        Then {opponent} chooses how to play — pick a chapter to study:
       </p>
 
-      <BranchDiagram
-        opening={opening}
-        onSelect={setMsId}
-        doneCount={(ms) => ms.variants.filter((v) => isDone(opening.id, v.id)).length}
-      />
-
-      <div className="milestone-grid">
-        {opening.milestones.map((ms) => (
-          <button key={ms.id} className="milestone-card" onClick={() => setMsId(ms.id)}>
-            <div className="milestone-card__head">
-              <span className="milestone-card__name">{ms.name}</span>
-              {commonTrigger(ms) && <span className="milestone-card__trigger">…{commonTrigger(ms)}</span>}
-            </div>
-            <p className="milestone-card__summary">{ms.summary}</p>
-            <div className="milestone-card__meta">
-              <span className="muted">{ms.variants.length} lines</span>
-              <span className="opening-card__cta">
-                {ms.variants.filter((v) => isDone(opening.id, v.id)).length}/{ms.variants.length} ✓
+      <div className="branch-list">
+        {opening.milestones.map((ms) => {
+          const trig = commonTrigger(ms);
+          const total = ms.variants.length;
+          const done = ms.variants.filter((v) => isDone(opening.id, v.id)).length;
+          return (
+            <button key={ms.id} className="branch" onClick={() => setMsId(ms.id)}>
+              <span className="branch__trigger">{trig ? `…${trig}` : "⋯"}</span>
+              <span className="branch__body">
+                <span className="branch__name">{ms.name}</span>
+                <span className="branch__summary">{ms.summary}</span>
               </span>
-            </div>
-          </button>
-        ))}
+              <span className={`branch__badge ${done === total ? "is-done" : ""}`}>
+                {done === total ? "✓ done" : `${done} / ${total}`}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <button className="btn btn--ghost lesson-page__practice" onClick={() => onPractice()}>
@@ -145,41 +155,3 @@ function VariantCard({
   );
 }
 
-function BranchDiagram({
-  opening,
-  onSelect,
-  doneCount,
-}: {
-  opening: Opening;
-  onSelect: (id: string) => void;
-  doneCount: (ms: Milestone) => number;
-}) {
-  return (
-    <div className="map">
-      <div className="map__trunk">
-        <span className="map__start">Start</span>
-        {opening.setup.map((m, i) => (
-          <span className="move-chip" key={i}>
-            {moveLabel(i, m.san)}
-          </span>
-        ))}
-      </div>
-      <div className="map__branches">
-        {opening.milestones.map((ms) => {
-          const trig = commonTrigger(ms);
-          const total = ms.variants.length;
-          const done = doneCount(ms);
-          return (
-            <button key={ms.id} className="map__branch" onClick={() => onSelect(ms.id)}>
-              <span className="map__trigger">{trig ? `…${trig}` : "⋯"}</span>
-              <span className="map__bname">{ms.name}</span>
-              <span className="map__bmeta">
-                {done === total ? "✓ done" : `${done}/${total} lines`}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
