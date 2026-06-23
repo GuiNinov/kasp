@@ -59,6 +59,9 @@ export function Board({ fen, orientation, interactive = true, playerColor, onUse
 
   const reversed = orientation === "black";
   const px = NATURAL * scale;
+  // Interactive boards remount per move (so a rejected move snaps back).
+  // View-only boards keep a stable key so FEN changes animate the pieces.
+  const boardKey = interactive ? `${fen}#${nonce}` : `view-${orientation}`;
   const ranks = reversed ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
   const files = (reversed ? "hgfedcba" : "abcdefgh").split("");
 
@@ -73,7 +76,7 @@ export function Board({ fen, orientation, interactive = true, playerColor, onUse
       <div className="board" style={{ width: px, height: px }}>
         <div className="board__scale" style={{ transform: `scale(${scale})` }}>
           <ChessBoard
-            key={`${fen}#${nonce}`}
+            key={boardKey}
             FEN={fen}
             reversed={reversed}
             viewOnly={!interactive}

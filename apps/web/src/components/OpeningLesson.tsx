@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Milestone, Opening, PracticeScope, Variant } from "../types";
 import { useProgress } from "../useProgress";
 import { moveLabel, triggerSan } from "../openingGraph";
-import { LessonWalkthrough } from "./LessonWalkthrough";
+import { LessonReader } from "./LessonReader";
 
 interface Props {
   opening: Opening;
@@ -32,7 +32,7 @@ export function OpeningLesson({ opening, onPractice, onBack }: Props) {
     const idx = milestone.variants.findIndex((v) => v.id === variant.id);
     const next = milestone.variants[idx + 1];
     return (
-      <LessonWalkthrough
+      <LessonReader
         opening={opening}
         milestone={milestone}
         variant={variant}
