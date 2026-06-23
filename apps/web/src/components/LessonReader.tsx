@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import type { Milestone, Opening, PracticeScope, Variant } from "../types";
 import { api, type TutorContext } from "../api";
+import { useReview, type Grade } from "../useReview";
 import { Board } from "./Board";
 import { fullLine, moveLabel, sideAtPly } from "../openingGraph";
 
@@ -67,13 +68,30 @@ export function LessonReader({ opening, milestone, variant, onBack, onComplete, 
   const [playing, setPlaying] = useState(false);
   const [deeper, setDeeper] = useState<Record<number, string>>({});
   const [deeperLoading, setDeeperLoading] = useState<number | null>(null);
+  const [scheduled, setScheduled] = useState(false);
   const passageRefs = useRef<(HTMLElement | null)[]>([]);
+  const { schedule } = useReview();
+
+  function review(grade: Grade) {
+    schedule(
+      {
+        openingId: opening.id,
+        openingName: opening.name,
+        milestoneName: milestone.name,
+        variantId: variant.id,
+        variantName: variant.name,
+      },
+      grade
+    );
+    setScheduled(true);
+  }
 
   // Reset when the variation changes.
   useEffect(() => {
     setActive(0);
     setPlaying(false);
     setDeeper({});
+    setScheduled(false);
     passageRefs.current[0]?.scrollIntoView({ block: "center" });
   }, [variant]);
 
@@ -257,6 +275,27 @@ export function LessonReader({ opening, milestone, variant, onBack, onComplete, 
             <button className="link" onClick={() => passageRefs.current[0]?.scrollIntoView({ behavior: "smooth", block: "center" })}>
               Read from the top
             </button>
+          </div>
+
+          <div className="reader__review">
+            {scheduled ? (
+              <p className="muted">✓ Added to spaced review — we'll resurface this line when it's due.</p>
+            ) : (
+              <>
+                <span className="reader__review-label">Add to spaced review</span>
+                <div className="reader__review-grades">
+                  <button className="hint-btn" onClick={() => review("again")}>
+                    Shaky
+                  </button>
+                  <button className="hint-btn" onClick={() => review("good")}>
+                    Good
+                  </button>
+                  <button className="hint-btn" onClick={() => review("easy")}>
+                    Easy
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </footer>
       </article>

@@ -4,6 +4,7 @@ import type { Opening, OpeningSummary } from "./types";
 import { OpeningList } from "./components/OpeningList";
 import { OpeningSession } from "./components/OpeningSession";
 import { NotationGuide } from "./components/NotationGuide";
+import { useReview } from "./useReview";
 
 export default function App() {
   const [openings, setOpenings] = useState<OpeningSummary[]>([]);
@@ -11,6 +12,8 @@ export default function App() {
   const [guide, setGuide] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { dueNow } = useReview();
+  const due = dueNow();
 
   useEffect(() => {
     api.listOpenings().then(setOpenings).catch((e) => setError(String(e)));
@@ -62,7 +65,24 @@ export default function App() {
         ) : selected ? (
           <OpeningSession opening={selected} onExit={() => setSelected(null)} />
         ) : (
-          <OpeningList openings={openings} loading={loading} onChoose={choose} />
+          <>
+            {due.length > 0 && (
+              <section className="review-due">
+                <p className="eyebrow">Due for review · {due.length}</p>
+                <div className="review-due__list">
+                  {due.map((r) => (
+                    <button key={`${r.openingId}/${r.variantId}`} className="review-due__item" onClick={() => choose(r.openingId)}>
+                      <span className="review-due__name">{r.variantName}</span>
+                      <span className="review-due__meta">
+                        {r.openingName} · {r.milestoneName}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            <OpeningList openings={openings} loading={loading} onChoose={choose} />
+          </>
         )}
       </main>
     </div>

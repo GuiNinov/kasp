@@ -313,6 +313,76 @@ p {
   font-size: 14px;
 }
 
+/* ── Due for review (home) ────────────────────── */
+.review-due {
+  margin-bottom: 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-due > .eyebrow {
+  margin-bottom: 14px;
+}
+
+.review-due__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.review-due__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brass);
+  border-radius: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  color: var(--ivory);
+  transition: background 0.16s ease, transform 0.1s ease;
+}
+
+.review-due__item:hover {
+  background: var(--surface-2);
+  transform: translateY(-2px);
+}
+
+.review-due__name {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.review-due__meta {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+/* reader spaced-review block */
+.reader__review {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.reader__review-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.reader__review-grades {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 /* ── Catalogue ────────────────────────────────── */
 .catalogue__intro {
   margin-bottom: 24px;
@@ -386,6 +456,70 @@ p {
 
 .catalogue__empty {
   padding: 24px 0;
+}
+
+.catalogue__section {
+  margin-bottom: 36px;
+}
+
+.catalogue__section > .eyebrow {
+  margin-bottom: 14px;
+}
+
+.catalogue__hint {
+  font-size: 13.5px;
+  margin: 0 0 18px;
+}
+
+/* repertoire star */
+.star {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  font-size: 18px;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 4px;
+  transition: color 0.16s ease, transform 0.1s ease;
+}
+
+.star:hover {
+  color: var(--brass);
+  transform: scale(1.15);
+}
+
+.star.is-on {
+  color: var(--brass);
+}
+
+/* difficulty tag */
+.tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+}
+
+.tag--beginner {
+  color: var(--sage);
+  border-color: rgba(155, 171, 111, 0.4);
+}
+
+.tag--intermediate {
+  color: var(--brass);
+  border-color: rgba(201, 162, 75, 0.4);
+}
+
+.tag--advanced {
+  color: var(--danger);
+  border-color: rgba(210, 138, 102, 0.4);
 }
 
 .opening-grid {
